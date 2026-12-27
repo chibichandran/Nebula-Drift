@@ -85,23 +85,27 @@ export class Game {
       this.enemies.push(new Enemy(pos.x, pos.y));
     }
 
-    // Spawn energy barriers & dangerous hazard regions away from center
+    // Spawn energy barriers & dangerous hazard regions at a fair distance from player
     this.barriers = Array.from({ length: Math.min(4, 1 + Math.floor(this.wave / 2)) }, () => {
-      const pos = this.randomEdgePosition();
-      return new Barrier(
-        this.width * 0.2 + Math.random() * this.width * 0.6,
-        this.height * 0.2 + Math.random() * this.height * 0.6,
-        110 + Math.random() * 60
-      );
+      const pos = this.randomSafePosition(180);
+      return new Barrier(pos.x, pos.y, 110 + Math.random() * 60);
     });
 
-    this.hazards = Array.from({ length: Math.min(3, Math.ceil(this.wave / 2)) }, () => (
-      new HazardZone(
-        this.width * 0.18 + Math.random() * this.width * 0.64,
-        this.height * 0.18 + Math.random() * this.height * 0.64,
-        75 + Math.random() * 35
-      )
-    ));
+    this.hazards = Array.from({ length: Math.min(3, Math.ceil(this.wave / 2)) }, () => {
+      const pos = this.randomSafePosition(200);
+      return new HazardZone(pos.x, pos.y, 75 + Math.random() * 35);
+    });
+  }
+
+  randomSafePosition(minDist = 180) {
+    for (let i = 0; i < 12; i++) {
+      const x = this.width * 0.15 + Math.random() * this.width * 0.7;
+      const y = this.height * 0.15 + Math.random() * this.height * 0.7;
+      if (!this.player || Math.hypot(x - this.player.x, y - this.player.y) >= minDist) {
+        return { x, y };
+      }
+    }
+    return this.randomEdgePosition();
   }
 
   randomEdgePosition() {
@@ -193,8 +197,8 @@ export class Game {
     for (const pu of this.powerUps) pu.update(dt);
     this.powerUps = this.powerUps.filter((pu) => pu.life > 0);
 
-    for (const b of this.barriers) b.update(dt);
-    for (const h of this.hazards) h.update(dt);
+    for (const b of this.barriers) b.update(dt, this.width, this.height);
+    for (const h of this.hazards) h.update(dt, this.width, this.height);
 
     this.handleCollisions(dt);
 

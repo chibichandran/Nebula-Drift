@@ -267,7 +267,9 @@ export class Barrier {
     this.y = y;
     this.length = length;
     this.angle = angle;
-    this.rotSpeed = (Math.random() - 0.5) * 0.45;
+    this.rotSpeed = (Math.random() - 0.5) * 0.55;
+    this.vx = (Math.random() - 0.5) * 45;
+    this.vy = (Math.random() - 0.5) * 45;
     this.thickness = 7;
   }
 
@@ -282,8 +284,16 @@ export class Barrier {
     };
   }
 
-  update(dt) {
+  update(dt, width, height) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
     this.angle += this.rotSpeed * dt;
+
+    const pad = this.length * 0.6;
+    if (this.x < -pad) this.x = width + pad;
+    if (this.x > width + pad) this.x = -pad;
+    if (this.y < -pad) this.y = height + pad;
+    if (this.y > height + pad) this.y = -pad;
   }
 
   draw(ctx) {
@@ -314,11 +324,20 @@ export class HazardZone {
     this.x = x;
     this.y = y;
     this.radius = radius;
+    this.vx = (Math.random() - 0.5) * 22;
+    this.vy = (Math.random() - 0.5) * 22;
     this.pulse = Math.random() * Math.PI * 2;
   }
 
-  update(dt) {
+  update(dt, width, height) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
     this.pulse += dt * 3;
+
+    if (this.x < -this.radius) this.x = width + this.radius;
+    if (this.x > width + this.radius) this.x = -this.radius;
+    if (this.y < -this.radius) this.y = height + this.radius;
+    if (this.y > height + this.radius) this.y = -this.radius;
   }
 
   draw(ctx) {
