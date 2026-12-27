@@ -22,6 +22,13 @@ const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
 
 const startBtn = document.getElementById('startBtn');
+const instructionsBtn = document.getElementById('instructionsBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const backFromInstructionsBtn = document.getElementById('backFromInstructionsBtn');
+const backFromSettingsBtn = document.getElementById('backFromSettingsBtn');
+const instructionsScreen = document.getElementById('instructionsScreen');
+const settingsScreen = document.getElementById('settingsScreen');
+const settingAudioToggle = document.getElementById('settingAudioToggle');
 const resumeBtn = document.getElementById('resumeBtn');
 const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
 const restartBtn = document.getElementById('restartBtn');
@@ -81,6 +88,26 @@ function handlePauseToggle() {
 }
 
 startBtn.addEventListener('click', launchGame);
+instructionsBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  instructionsScreen.classList.remove('hidden');
+});
+settingsBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  settingsScreen.classList.remove('hidden');
+});
+backFromInstructionsBtn.addEventListener('click', () => {
+  instructionsScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+});
+backFromSettingsBtn.addEventListener('click', () => {
+  settingsScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+});
+settingAudioToggle.addEventListener('change', (e) => {
+  sound.muted = !e.target.checked;
+  muteIcon.textContent = sound.muted ? '🔇' : '🔊';
+});
 restartBtn.addEventListener('click', launchGame);
 restartFromPauseBtn.addEventListener('click', launchGame);
 resumeBtn.addEventListener('click', handlePauseToggle);

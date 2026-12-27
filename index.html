@@ -68,12 +68,29 @@
       </div>
     </header>
 
-    <!-- Start Screen Overlay -->
+    <!-- Start / Main Menu Overlay -->
     <section id="startScreen" class="overlay">
       <div class="panel">
         <div class="badge">DEEP SPACE TACTICAL</div>
         <h1 class="game-title">NEBULA DRIFT</h1>
-        <p class="subtitle">Navigate the astral void, shatter rogue asteroids, and survive hostile interceptor waves.</p>
+        <p class="subtitle">Navigate the astral void, master invisible nebula currents, and survive hostile sectors.</p>
+
+        <div class="btn-stack">
+          <button id="startBtn" class="btn-primary">PLAY MISSION</button>
+          <div class="btn-row">
+            <button id="instructionsBtn" class="btn-secondary">INSTRUCTIONS</button>
+            <button id="settingsBtn" class="btn-secondary">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instructions Overlay -->
+    <section id="instructionsScreen" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">FLIGHT MANUAL</div>
+        <h2 class="overlay-title">HOW TO PLAY</h2>
+        <p class="subtitle">Master your thrusters and adapt to invisible nebula currents that push, pull, and curve your ship.</p>
 
         <div class="controls-grid">
           <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd><span>Thrust &amp; Steer</span></div>
@@ -82,7 +99,26 @@
           <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
         </div>
 
-        <button id="startBtn" class="btn-primary">LAUNCH MISSION</button>
+        <button id="backFromInstructionsBtn" class="btn-primary">BACK TO MENU</button>
+      </div>
+    </section>
+
+    <!-- Settings Overlay -->
+    <section id="settingsScreen" class="overlay hidden">
+      <div class="panel panel-sm">
+        <div class="badge">SYSTEM CONFIG</div>
+        <h2 class="overlay-title">SETTINGS</h2>
+        <div class="settings-list">
+          <label class="setting-item">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="settingAudioToggle" checked />
+          </label>
+          <label class="setting-item">
+            <span>HUD &amp; Impact Shake</span>
+            <input type="checkbox" id="settingShakeToggle" checked />
+          </label>
+        </div>
+        <button id="backFromSettingsBtn" class="btn-primary">BACK TO MENU</button>
       </div>
     </section>
 
