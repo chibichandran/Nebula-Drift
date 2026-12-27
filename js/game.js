@@ -114,11 +114,42 @@ export class Game {
         this.enemies.push(new Enemy(pos.x, pos.y));
       }
 
-      // Staggered barrier gauntlet
+      // Shifting stage geometry: oscillating gate barriers + rotating space structure
       this.barriers = [
-        new Barrier(this.width * 0.3, this.height * 0.35, 150, Math.PI * 0.25),
-        new Barrier(this.width * 0.7, this.height * 0.35, 150, -Math.PI * 0.25),
-        new Barrier(this.width * 0.5, this.height * 0.7, 165, 0),
+        // Sliding gate pair that opens & closes the central passage
+        new Barrier(this.width * 0.5, this.height * 0.28, 160, 0, {
+          rotSpeed: 0,
+          oscX: 110,
+          oscSpeed: 1.1,
+          oscPhase: 0,
+        }),
+        new Barrier(this.width * 0.5, this.height * 0.72, 160, 0, {
+          rotSpeed: 0,
+          oscX: -110,
+          oscSpeed: 1.1,
+          oscPhase: 0,
+        }),
+        // Rotating cross-beam space structures
+        new Barrier(this.width * 0.26, this.height * 0.5, 145, 0, {
+          rotSpeed: 0.65,
+          vx: 0,
+          vy: 0,
+        }),
+        new Barrier(this.width * 0.26, this.height * 0.5, 145, Math.PI / 2, {
+          rotSpeed: 0.65,
+          vx: 0,
+          vy: 0,
+        }),
+        new Barrier(this.width * 0.74, this.height * 0.5, 145, 0, {
+          rotSpeed: -0.65,
+          vx: 0,
+          vy: 0,
+        }),
+        new Barrier(this.width * 0.74, this.height * 0.5, 145, Math.PI / 2, {
+          rotSpeed: -0.65,
+          vx: 0,
+          vy: 0,
+        }),
       ];
 
       // Strategic hazard zones

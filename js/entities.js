@@ -262,14 +262,20 @@ export class PowerUp {
 }
 
 export class Barrier {
-  constructor(x, y, length = 130, angle = Math.random() * Math.PI * 2) {
+  constructor(x, y, length = 130, angle = Math.random() * Math.PI * 2, options = {}) {
+    this.baseX = x;
+    this.baseY = y;
     this.x = x;
     this.y = y;
     this.length = length;
     this.angle = angle;
-    this.rotSpeed = (Math.random() - 0.5) * 0.55;
-    this.vx = (Math.random() - 0.5) * 45;
-    this.vy = (Math.random() - 0.5) * 45;
+    this.rotSpeed = options.rotSpeed ?? (Math.random() - 0.5) * 0.55;
+    this.vx = options.vx ?? (Math.random() - 0.5) * 45;
+    this.vy = options.vy ?? (Math.random() - 0.5) * 45;
+    this.oscX = options.oscX ?? 0;
+    this.oscY = options.oscY ?? 0;
+    this.oscSpeed = options.oscSpeed ?? 1.2;
+    this.oscPhase = options.oscPhase ?? 0;
     this.thickness = 7;
   }
 
@@ -285,9 +291,17 @@ export class Barrier {
   }
 
   update(dt, width, height) {
+    this.angle += this.rotSpeed * dt;
+
+    if (this.oscX !== 0 || this.oscY !== 0) {
+      this.oscPhase += this.oscSpeed * dt;
+      this.x = this.baseX + Math.sin(this.oscPhase) * this.oscX;
+      this.y = this.baseY + Math.sin(this.oscPhase) * this.oscY;
+      return;
+    }
+
     this.x += this.vx * dt;
     this.y += this.vy * dt;
-    this.angle += this.rotSpeed * dt;
 
     const pad = this.length * 0.6;
     if (this.x < -pad) this.x = width + pad;
