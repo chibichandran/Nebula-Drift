@@ -35,6 +35,8 @@ const backFromSettingsBtn = document.getElementById('backFromSettingsBtn');
 const instructionsScreen = document.getElementById('instructionsScreen');
 const settingsScreen = document.getElementById('settingsScreen');
 const settingAudioToggle = document.getElementById('settingAudioToggle');
+const musicVolumeSlider = document.getElementById('musicVolumeSlider');
+const sfxVolumeSlider = document.getElementById('sfxVolumeSlider');
 const resumeBtn = document.getElementById('resumeBtn');
 const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
 const menuFromPauseBtn = document.getElementById('menuFromPauseBtn');
@@ -142,8 +144,17 @@ backFromSettingsBtn.addEventListener('click', () => {
   startScreen.classList.remove('hidden');
 });
 settingAudioToggle.addEventListener('change', (e) => {
-  sound.muted = !e.target.checked;
+  sound.setMuted(!e.target.checked);
   muteIcon.textContent = sound.muted ? '🔇' : '🔊';
+});
+musicVolumeSlider.addEventListener('input', (e) => {
+  sound.setMusicVolume(Number(e.target.value));
+});
+sfxVolumeSlider.addEventListener('input', (e) => {
+  sound.setSfxVolume(Number(e.target.value));
+});
+document.querySelectorAll('button').forEach((btn) => {
+  btn.addEventListener('click', () => sound.playClick());
 });
 restartBtn.addEventListener('click', launchGame);
 restartFromPauseBtn.addEventListener('click', launchGame);

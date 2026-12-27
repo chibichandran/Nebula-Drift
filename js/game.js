@@ -45,7 +45,7 @@ export class Game {
   }
 
   start() {
-    this.sound.init();
+    this.sound.startMusic();
     this.score = 0;
     this.wave = 1;
     this.waveTime = 0;
@@ -65,6 +65,7 @@ export class Game {
   }
 
   returnToMenu() {
+    this.sound.updateEngine(false, false);
     this.state = 'MENU';
     this.player = null;
     this.projectiles = [];
@@ -89,6 +90,7 @@ export class Game {
   }
   togglePause() {
     if (this.state === 'PLAYING') {
+      this.sound.updateEngine(false, false);
       this.state = 'PAUSED';
       return true;
     }
@@ -265,6 +267,7 @@ export class Game {
     this.waveTime += dt;
 
     this.player.update(dt, this.input, this.width, this.height);
+    this.sound.updateEngine(this.player.thrusting, this.player.boosting);
 
     // Apply invisible nebula current drift forces (gentler in Wave 1, stronger in Wave 2+)
     const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
@@ -354,6 +357,8 @@ export class Game {
       }
 
       this.updateHUD();
+      this.sound.updateEngine(false, false);
+      this.sound.playLevelComplete();
 
       if (this.wave >= 2) {
         this.state = 'VICTORY';
@@ -522,6 +527,7 @@ export class Game {
   }
 
   endGame() {
+    this.sound.updateEngine(false, false);
     this.state = 'GAMEOVER';
     if (this.score > this.highScore) {
       this.highScore = this.score;
