@@ -340,11 +340,12 @@ export class Player {
       return;
     }
 
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-
     const idlePulse = 0.75 + 0.25 * Math.sin(this.idleTime * 5);
+    const idleBob = this.thrusting ? 0 : Math.sin(this.idleTime * 2.6) * 1.8;
+
+    ctx.save();
+    ctx.translate(this.x, this.y + idleBob);
+    ctx.rotate(this.angle);
 
     // Subtle idle engine core glow + active thruster flames
     const nacelleOffsets = [-7, 7];
