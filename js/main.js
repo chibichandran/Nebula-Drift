@@ -6,6 +6,8 @@ const canvas = document.getElementById('gameCanvas');
 const hud = document.getElementById('hud');
 const startScreen = document.getElementById('startScreen');
 const pauseScreen = document.getElementById('pauseScreen');
+const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+const victoryScreen = document.getElementById('victoryScreen');
 const gameOverScreen = document.getElementById('gameOverScreen');
 
 const scoreValue = document.getElementById('scoreValue');
@@ -20,6 +22,10 @@ const boostBar = document.getElementById('boostBar');
 const boostPercent = document.getElementById('boostPercent');
 const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
+const levelBonusValue = document.getElementById('levelBonusValue');
+const levelScoreValue = document.getElementById('levelScoreValue');
+const victoryScore = document.getElementById('victoryScore');
+const victoryBest = document.getElementById('victoryBest');
 
 const startBtn = document.getElementById('startBtn');
 const instructionsBtn = document.getElementById('instructionsBtn');
@@ -31,6 +37,11 @@ const settingsScreen = document.getElementById('settingsScreen');
 const settingAudioToggle = document.getElementById('settingAudioToggle');
 const resumeBtn = document.getElementById('resumeBtn');
 const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+const menuFromPauseBtn = document.getElementById('menuFromPauseBtn');
+const nextLevelBtn = document.getElementById('nextLevelBtn');
+const playAgainVictoryBtn = document.getElementById('playAgainVictoryBtn');
+const menuFromVictoryBtn = document.getElementById('menuFromVictoryBtn');
+const menuFromGameOverBtn = document.getElementById('menuFromGameOverBtn');
 const restartBtn = document.getElementById('restartBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const muteBtn = document.getElementById('muteBtn');
@@ -59,6 +70,17 @@ const ui = {
     else if (navStatus === 'HAZARD') navDot.classList.add('hazard');
     else if (navStatus === 'BOOST') navDot.classList.add('boost');
   },
+  onLevelComplete(wave, bonus, score) {
+    levelBonusValue.textContent = `+${bonus.toLocaleString()}`;
+    levelScoreValue.textContent = score.toLocaleString();
+    levelCompleteScreen.classList.remove('hidden');
+  },
+  onVictory(score, highScore) {
+    hud.classList.add('hidden');
+    victoryScore.textContent = score.toLocaleString();
+    victoryBest.textContent = highScore.toLocaleString();
+    victoryScreen.classList.remove('hidden');
+  },
   onGameOver(score, wave, highScore) {
     hud.classList.add('hidden');
     finalScore.textContent = score.toLocaleString();
@@ -70,12 +92,27 @@ const ui = {
 
 const game = new Game(canvas, input, sound, ui);
 
-function launchGame() {
+function hideAllOverlays() {
   startScreen.classList.add('hidden');
+  instructionsScreen.classList.add('hidden');
+  settingsScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
+  levelCompleteScreen.classList.add('hidden');
+  victoryScreen.classList.add('hidden');
   gameOverScreen.classList.add('hidden');
+}
+
+function launchGame() {
+  hideAllOverlays();
   hud.classList.remove('hidden');
   game.start();
+}
+
+function goToMenu() {
+  hideAllOverlays();
+  hud.classList.add('hidden');
+  game.returnToMenu();
+  startScreen.classList.remove('hidden');
 }
 
 function handlePauseToggle() {
@@ -110,6 +147,14 @@ settingAudioToggle.addEventListener('change', (e) => {
 });
 restartBtn.addEventListener('click', launchGame);
 restartFromPauseBtn.addEventListener('click', launchGame);
+playAgainVictoryBtn.addEventListener('click', launchGame);
+nextLevelBtn.addEventListener('click', () => {
+  levelCompleteScreen.classList.add('hidden');
+  game.nextLevel();
+});
+menuFromPauseBtn.addEventListener('click', goToMenu);
+menuFromVictoryBtn.addEventListener('click', goToMenu);
+menuFromGameOverBtn.addEventListener('click', goToMenu);
 resumeBtn.addEventListener('click', handlePauseToggle);
 pauseBtn.addEventListener('click', handlePauseToggle);
 

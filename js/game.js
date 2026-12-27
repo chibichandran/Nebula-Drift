@@ -64,6 +64,29 @@ export class Game {
     this.updateHUD();
   }
 
+  returnToMenu() {
+    this.state = 'MENU';
+    this.player = null;
+    this.projectiles = [];
+    this.asteroids = [];
+    this.enemies = [];
+    this.particles = [];
+    this.powerUps = [];
+    this.barriers = [];
+    this.hazards = [];
+    this.waypoints = [];
+  }
+
+  nextLevel() {
+    if (this.state !== 'LEVEL_COMPLETED') return;
+    this.wave += 1;
+    this.asteroids = [];
+    this.projectiles = [];
+    this.spawnWave();
+    this.state = 'PLAYING';
+    this.lastTime = performance.now();
+    this.updateHUD();
+  }
   togglePause() {
     if (this.state === 'PLAYING') {
       this.state = 'PAUSED';
@@ -330,11 +353,14 @@ export class Game {
         localStorage.setItem(CONFIG.STORAGE_KEY, String(this.highScore));
       }
 
-      this.wave += 1;
-      this.asteroids = [];
-      this.spawnWave();
-      if (totalBonus > 0) {
-        this.bannerText = `${this.bannerText}  (+${totalBonus} BONUS)`;
+      this.updateHUD();
+
+      if (this.wave >= 2) {
+        this.state = 'VICTORY';
+        this.ui.onVictory(this.score, this.highScore);
+      } else {
+        this.state = 'LEVEL_COMPLETED';
+        this.ui.onLevelComplete(this.wave, totalBonus, this.score);
       }
     }
 

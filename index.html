@@ -130,6 +130,49 @@
         <div class="btn-stack">
           <button id="resumeBtn" class="btn-primary">RESUME</button>
           <button id="restartFromPauseBtn" class="btn-secondary">RESTART</button>
+          <button id="menuFromPauseBtn" class="btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Completed Overlay -->
+    <section id="levelCompleteScreen" class="overlay hidden">
+      <div class="panel panel-sm">
+        <div class="badge">SECTOR CLEARED</div>
+        <h2 class="overlay-title">LEVEL COMPLETE</h2>
+        <div class="final-stats">
+          <div class="final-stat">
+            <span class="hud-label">LEVEL BONUS</span>
+            <span id="levelBonusValue" class="final-value accent-cyan">+0</span>
+          </div>
+          <div class="final-stat">
+            <span class="hud-label">TOTAL SCORE</span>
+            <span id="levelScoreValue" class="final-value">0</span>
+          </div>
+        </div>
+        <button id="nextLevelBtn" class="btn-primary">NEXT LEVEL</button>
+      </div>
+    </section>
+
+    <!-- Victory Overlay -->
+    <section id="victoryScreen" class="overlay hidden">
+      <div class="panel panel-sm">
+        <div class="badge">MISSION ACCOMPLISHED</div>
+        <h2 class="overlay-title">VICTORY</h2>
+        <p class="subtitle">You mastered the nebula currents and cleared all sectors!</p>
+        <div class="final-stats">
+          <div class="final-stat">
+            <span class="hud-label">FINAL SCORE</span>
+            <span id="victoryScore" class="final-value">0</span>
+          </div>
+          <div class="final-stat">
+            <span class="hud-label">BEST SCORE</span>
+            <span id="victoryBest" class="final-value accent-violet">0</span>
+          </div>
+        </div>
+        <div class="btn-stack">
+          <button id="playAgainVictoryBtn" class="btn-primary">PLAY AGAIN</button>
+          <button id="menuFromVictoryBtn" class="btn-secondary">MAIN MENU</button>
         </div>
       </div>
     </section>
@@ -149,7 +192,10 @@
             <span id="finalWave" class="final-value accent-cyan">1</span>
           </div>
         </div>
-        <button id="restartBtn" class="btn-primary">PLAY AGAIN</button>
+        <div class="btn-stack">
+          <button id="restartBtn" class="btn-primary">PLAY AGAIN</button>
+          <button id="menuFromGameOverBtn" class="btn-secondary">MAIN MENU</button>
+        </div>
       </div>
     </section>
   </div>
