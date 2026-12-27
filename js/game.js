@@ -320,6 +320,9 @@ export class Game {
 
     for (const pt of this.particles) pt.update(dt);
     this.particles = this.particles.filter((pt) => pt.life > 0);
+    if (this.particles.length > 180) {
+      this.particles.splice(0, this.particles.length - 180);
+    }
 
     for (const pu of this.powerUps) pu.update(dt);
     this.powerUps = this.powerUps.filter((pu) => pu.life > 0);

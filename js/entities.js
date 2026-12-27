@@ -156,6 +156,13 @@ export class Asteroid {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Inner mineral facet detail
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(this.radius * 0.2, -this.radius * 0.15, this.radius * 0.28, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -216,6 +223,13 @@ export class Enemy {
     ctx.lineTo(-this.radius, this.radius * 0.85);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Inner mineral facet detail
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(this.radius * 0.2, -this.radius * 0.15, this.radius * 0.28, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
