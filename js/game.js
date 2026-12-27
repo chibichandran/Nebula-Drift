@@ -26,6 +26,8 @@ export class Game {
     this.hazards = [];
     this.waypoints = [];
     this.shakeTimer = 0;
+    this.bannerText = '';
+    this.bannerTimer = 0;
     this.lastTime = 0;
 
     this.resize();
@@ -89,9 +91,46 @@ export class Game {
       }
       this.barriers = [];
       this.hazards = [];
+      this.bannerText = 'SECTOR 1: TRAINING NEBULA';
+      this.bannerTimer = 3.0;
       return;
     }
 
+    if (this.wave === 2) {
+      // Level 2: Stronger currents, staggered barrier gauntlet, and increased asteroid hazards
+      this.bannerText = 'SECTOR 2: DEEP NEBULA — Stronger Currents & Hazards';
+      this.bannerTimer = 3.5;
+
+      for (let i = 0; i < 8; i++) {
+        const pos = this.randomSafePosition(200);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = CONFIG.ASTEROID.BASE_SPEED + 45 + Math.random() * 55;
+        const radius = CONFIG.ASTEROID.MIN_RADIUS + Math.random() * (CONFIG.ASTEROID.MAX_RADIUS - CONFIG.ASTEROID.MIN_RADIUS);
+        this.asteroids.push(new Asteroid(pos.x, pos.y, radius, Math.cos(angle) * speed, Math.sin(angle) * speed));
+      }
+
+      for (let i = 0; i < 2; i++) {
+        const pos = this.randomEdgePosition();
+        this.enemies.push(new Enemy(pos.x, pos.y));
+      }
+
+      // Staggered barrier gauntlet
+      this.barriers = [
+        new Barrier(this.width * 0.3, this.height * 0.35, 150, Math.PI * 0.25),
+        new Barrier(this.width * 0.7, this.height * 0.35, 150, -Math.PI * 0.25),
+        new Barrier(this.width * 0.5, this.height * 0.7, 165, 0),
+      ];
+
+      // Strategic hazard zones
+      this.hazards = [
+        new HazardZone(this.width * 0.28, this.height * 0.72, 95),
+        new HazardZone(this.width * 0.72, this.height * 0.72, 95),
+      ];
+      return;
+    }
+
+    this.bannerText = `SECTOR ${this.wave}: HOSTILE VOID`;
+    this.bannerTimer = 3.0;
     const asteroidCount = 4 + this.wave * 2;
     for (let i = 0; i < asteroidCount; i++) {
       const pos = this.randomEdgePosition();
@@ -162,12 +201,13 @@ export class Game {
 
   update(dt) {
     if (this.shakeTimer > 0) this.shakeTimer -= dt;
+    if (this.bannerTimer > 0) this.bannerTimer -= dt;
 
     this.player.update(dt, this.input, this.width, this.height);
 
-    // Apply invisible nebula current drift forces (gentler in Wave 1 training)
+    // Apply invisible nebula current drift forces (gentler in Wave 1, stronger in Wave 2+)
     const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
-    const driftScale = this.wave === 1 ? 0.55 : 1;
+    const driftScale = this.wave === 1 ? 0.55 : (this.wave === 2 ? 1.35 : 1.45);
     this.player.vx += drift.fx * driftScale * dt;
     this.player.vy += drift.fy * driftScale * dt;
 
@@ -470,6 +510,18 @@ export class Game {
     }
 
     this.ctx.restore();
+
+    if (this.bannerTimer > 0 && this.state === 'PLAYING') {
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.min(1, this.bannerTimer);
+      this.ctx.fillStyle = '#7dd3fc';
+      this.ctx.font = '700 20px Orbitron, sans-serif';
+      this.ctx.textAlign = 'center';
+      this.ctx.shadowBlur = 14;
+      this.ctx.shadowColor = '#38bdf8';
+      this.ctx.fillText(this.bannerText, this.width / 2, 105);
+      this.ctx.restore();
+    }
 
     if (this.wave === 1 && this.state === 'PLAYING') {
       this.ctx.save();
