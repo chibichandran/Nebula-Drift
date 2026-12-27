@@ -116,6 +116,12 @@ export class Game {
     if (this.shakeTimer > 0) this.shakeTimer -= dt;
 
     this.player.update(dt, this.input, this.width, this.height);
+
+    // Apply invisible nebula current drift forces
+    const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
+    this.player.vx += drift.fx * dt;
+    this.player.vy += drift.fy * dt;
+
     this.starfield.update(dt, this.player.vx, this.player.vy);
 
     // Emit glowing exhaust trail & floating particles based on speed

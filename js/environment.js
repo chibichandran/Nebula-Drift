@@ -8,6 +8,7 @@ export class CosmicEnvironment {
     this.nebulae = [];
     this.galaxies = [];
     this.dust = [];
+    this.currents = [];
 
     this.resize(width, height);
   }
@@ -75,6 +76,50 @@ export class CosmicEnvironment {
       alpha: Math.random() * 0.35 + 0.1,
       color: Math.random() > 0.5 ? '#38bdf8' : '#a855f7',
     }));
+
+    // Invisible nebula current zones (push, pull, curve)
+    const types = ['push', 'pull', 'curve'];
+    this.currents = Array.from({ length: 5 }, (_, i) => ({
+      x: width * (0.15 + Math.random() * 0.7),
+      y: height * (0.15 + Math.random() * 0.7),
+      radius: 170 + Math.random() * 110,
+      type: types[i % types.length],
+      angle: Math.random() * Math.PI * 2,
+      spin: Math.random() > 0.5 ? 1 : -1,
+      strength: 180 + Math.random() * 90,
+    }));
+  }
+
+  getDriftForce(x, y) {
+    let fx = 0;
+    let fy = 0;
+
+    for (const c of this.currents) {
+      const dx = c.x - x;
+      const dy = c.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= c.radius || dist < 1) continue;
+
+      const t = 1 - dist / c.radius;
+      const falloff = t * t * (3 - 2 * t); // smoothstep
+      const force = c.strength * falloff;
+
+      if (c.type === 'push') {
+        fx += Math.cos(c.angle) * force;
+        fy += Math.sin(c.angle) * force;
+      } else if (c.type === 'pull') {
+        fx += (dx / dist) * force;
+        fy += (dy / dist) * force;
+      } else if (c.type === 'curve') {
+        // Tangential swirl + gentle inward curve
+        const nx = dx / dist;
+        const ny = dy / dist;
+        fx += (-ny * c.spin * 0.9 + nx * 0.25) * force;
+        fy += (nx * c.spin * 0.9 + ny * 0.25) * force;
+      }
+    }
+
+    return { fx, fy };
   }
 
   update(dt, vx = 0, vy = 0) {
