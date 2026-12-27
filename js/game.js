@@ -118,6 +118,27 @@ export class Game {
     this.player.update(dt, this.input, this.width, this.height);
     this.starfield.update(dt, this.player.vx, this.player.vy);
 
+    // Emit glowing exhaust trail & floating particles based on speed
+    if (this.player.thrusting || this.player.speedRatio > 0.2) {
+      const exhaustColor = this.player.boosting ? CONFIG.COLORS.VIOLET : CONFIG.COLORS.CYAN;
+      const backAngle = this.player.angle + Math.PI;
+      const exX = this.player.x + Math.cos(backAngle) * (this.player.radius * 0.85);
+      const exY = this.player.y + Math.sin(backAngle) * (this.player.radius * 0.85);
+      const spread = (Math.random() - 0.5) * 0.45;
+      const exSpeed = 60 + this.player.speedRatio * 120;
+      this.particles.push(
+        new Particle(
+          exX + (Math.random() - 0.5) * 8,
+          exY + (Math.random() - 0.5) * 8,
+          Math.cos(backAngle + spread) * exSpeed,
+          Math.sin(backAngle + spread) * exSpeed,
+          exhaustColor,
+          0.28 + Math.random() * 0.2,
+          this.player.boosting ? 3.2 : 2.2
+        )
+      );
+    }
+
     if (this.input.fire && this.player.canFire()) {
       const noseX = this.player.x + Math.cos(this.player.angle) * (this.player.radius + 6);
       const noseY = this.player.y + Math.sin(this.player.angle) * (this.player.radius + 6);

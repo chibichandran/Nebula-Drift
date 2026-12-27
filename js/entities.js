@@ -277,11 +277,18 @@ export class Player {
     this.thrusting = false;
     this.boosting = false;
     this.idleTime = 0;
+    this.angularVel = 0;
+    this.bank = 0;
+    this.speedRatio = 0;
   }
 
   update(dt, input, width, height) {
-    if (input.turnLeft) this.angle -= CONFIG.PLAYER.TURN_SPEED * dt;
-    if (input.turnRight) this.angle += CONFIG.PLAYER.TURN_SPEED * dt;
+    // Smooth angular velocity & banking animation
+    const targetTurn = (input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0);
+    const targetAngVel = targetTurn * CONFIG.PLAYER.TURN_SPEED;
+    this.angularVel += (targetAngVel - this.angularVel) * Math.min(1, dt * 12);
+    this.angle += this.angularVel * dt;
+    this.bank += (targetTurn - this.bank) * Math.min(1, dt * 10);
 
     this.boosting = input.boost && this.boost > 5 && input.thrust;
     this.thrusting = input.thrust;
@@ -312,6 +319,7 @@ export class Player {
       this.vx = (this.vx / speed) * max;
       this.vy = (this.vy / speed) * max;
     }
+    this.speedRatio = Math.min(1, speed / CONFIG.PLAYER.MAX_SPEED);
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -346,11 +354,14 @@ export class Player {
     ctx.save();
     ctx.translate(this.x, this.y + idleBob);
     ctx.rotate(this.angle);
+    // Subtle banking/tilt effect when turning
+    ctx.scale(1, 1 - Math.abs(this.bank) * 0.16);
 
-    // Subtle idle engine core glow + active thruster flames
+    // Engine core glow & animated flames scaled by movement speed
+    const intensity = Math.max(this.thrusting ? 0.65 : 0.2, this.speedRatio);
     const nacelleOffsets = [-7, 7];
     for (const ny of nacelleOffsets) {
-      const coreRadius = this.thrusting ? (this.boosting ? 8 : 6) : 3.5 + idlePulse * 1.5;
+      const coreRadius = (3.5 + idlePulse * 1.2) + intensity * (this.boosting ? 5.5 : 3.5);
       const coreColor = this.boosting ? CONFIG.COLORS.VIOLET : CONFIG.COLORS.CYAN;
 
       const glow = ctx.createRadialGradient(-this.radius * 0.75, ny, 0, -this.radius * 0.75, ny, coreRadius * 2.2);
@@ -362,8 +373,8 @@ export class Player {
       ctx.arc(-this.radius * 0.75, ny, coreRadius * 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      if (this.thrusting) {
-        const flameLen = this.boosting ? 24 + Math.random() * 10 : 14 + Math.random() * 6;
+      if (this.thrusting || this.speedRatio > 0.15) {
+        const flameLen = (8 + intensity * 20) * (this.boosting ? 1.45 : 1) + Math.random() * 6;
         const flameGrad = ctx.createLinearGradient(-this.radius * 0.75, ny, -this.radius * 0.75 - flameLen, ny);
         flameGrad.addColorStop(0, '#ffffff');
         flameGrad.addColorStop(0.3, coreColor);
