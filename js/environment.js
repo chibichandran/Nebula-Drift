@@ -158,8 +158,15 @@ export class CosmicEnvironment {
       }
     }
 
-    // Update floating space dust
+    // Update floating space dust (reacts subtly to invisible nebula currents)
     for (const mote of this.dust) {
+      const drift = this.getDriftForce(mote.x, mote.y);
+      const driftMag = Math.hypot(drift.fx, drift.fy);
+      mote.energy = Math.min(1, driftMag / 220);
+
+      mote.vx = mote.vx * 0.96 + (drift.fx * 0.25) * dt;
+      mote.vy = mote.vy * 0.96 + (drift.fy * 0.25) * dt;
+
       mote.x += (mote.vx - vx * 0.08) * dt;
       mote.y += (mote.vy - vy * 0.08) * dt;
 
@@ -235,16 +242,27 @@ export class CosmicEnvironment {
     }
     ctx.globalAlpha = 1;
 
-    // 4. Floating space dust
+    // 4. Floating space dust (glows & streaks subtly in stronger currents)
     for (const mote of this.dust) {
+      const energy = mote.energy || 0;
       ctx.save();
-      ctx.globalAlpha = mote.alpha;
+      ctx.globalAlpha = Math.min(0.85, mote.alpha + energy * 0.35);
       ctx.fillStyle = mote.color;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 8 + energy * 10;
       ctx.shadowColor = mote.color;
-      ctx.beginPath();
-      ctx.arc(mote.x, mote.y, mote.size, 0, Math.PI * 2);
-      ctx.fill();
+
+      if (energy > 0.18) {
+        ctx.strokeStyle = mote.color;
+        ctx.lineWidth = mote.size * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(mote.x, mote.y);
+        ctx.lineTo(mote.x - mote.vx * 0.06, mote.y - mote.vy * 0.06);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(mote.x, mote.y, mote.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }

@@ -316,6 +316,27 @@ export class Game {
     for (const pt of this.particles) pt.draw(this.ctx);
 
     if (this.player && this.state !== 'GAMEOVER') {
+      // Subtle space distortion / hull reaction when drifting in a current
+      const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
+      const driftMag = Math.hypot(drift.fx, drift.fy);
+      if (driftMag > 25) {
+        const intensity = Math.min(1, driftMag / 240);
+        this.ctx.save();
+        this.ctx.globalAlpha = intensity * 0.28;
+        this.ctx.strokeStyle = '#a855f7';
+        this.ctx.lineWidth = 1.5;
+        this.ctx.beginPath();
+        this.ctx.arc(
+          this.player.x - (drift.fx / driftMag) * 6,
+          this.player.y - (drift.fy / driftMag) * 6,
+          this.player.radius + 10 + intensity * 6,
+          0,
+          Math.PI * 2
+        );
+        this.ctx.stroke();
+        this.ctx.restore();
+      }
+
       this.player.draw(this.ctx);
     }
 
