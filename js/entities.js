@@ -276,6 +276,7 @@ export class Player {
     this.invulnTimer = 0;
     this.thrusting = false;
     this.boosting = false;
+    this.idleTime = 0;
   }
 
   update(dt, input, width, height) {
@@ -323,6 +324,7 @@ export class Player {
     if (this.fireTimer > 0) this.fireTimer -= dt;
     if (this.rapidTimer > 0) this.rapidTimer -= dt;
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    this.idleTime += dt;
   }
 
   canFire() {
@@ -342,33 +344,100 @@ export class Player {
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
 
-    // Thruster flame
-    if (this.thrusting) {
-      const flameLen = this.boosting ? 26 + Math.random() * 10 : 16 + Math.random() * 6;
-      ctx.fillStyle = this.boosting ? CONFIG.COLORS.VIOLET : CONFIG.COLORS.CYAN;
+    const idlePulse = 0.75 + 0.25 * Math.sin(this.idleTime * 5);
+
+    // Subtle idle engine core glow + active thruster flames
+    const nacelleOffsets = [-7, 7];
+    for (const ny of nacelleOffsets) {
+      const coreRadius = this.thrusting ? (this.boosting ? 8 : 6) : 3.5 + idlePulse * 1.5;
+      const coreColor = this.boosting ? CONFIG.COLORS.VIOLET : CONFIG.COLORS.CYAN;
+
+      const glow = ctx.createRadialGradient(-this.radius * 0.75, ny, 0, -this.radius * 0.75, ny, coreRadius * 2.2);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.35, coreColor);
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(-this.radius * 0.6, -5);
-      ctx.lineTo(-this.radius * 0.6 - flameLen, 0);
-      ctx.lineTo(-this.radius * 0.6, 5);
-      ctx.closePath();
+      ctx.arc(-this.radius * 0.75, ny, coreRadius * 2.2, 0, Math.PI * 2);
       ctx.fill();
+
+      if (this.thrusting) {
+        const flameLen = this.boosting ? 24 + Math.random() * 10 : 14 + Math.random() * 6;
+        const flameGrad = ctx.createLinearGradient(-this.radius * 0.75, ny, -this.radius * 0.75 - flameLen, ny);
+        flameGrad.addColorStop(0, '#ffffff');
+        flameGrad.addColorStop(0.3, coreColor);
+        flameGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.moveTo(-this.radius * 0.75, ny - 3.5);
+        ctx.lineTo(-this.radius * 0.75 - flameLen, ny);
+        ctx.lineTo(-this.radius * 0.75, ny + 3.5);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
-    // Ship body
-    ctx.shadowBlur = 16;
+    // Outer contrast rim glow for clarity against nebula
+    ctx.shadowBlur = 14;
     ctx.shadowColor = CONFIG.COLORS.CYAN;
-    ctx.strokeStyle = CONFIG.COLORS.CYAN;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.lineWidth = 2.2;
 
+    // Swept metallic wings
+    const wingGrad = ctx.createLinearGradient(-this.radius, -this.radius, this.radius, this.radius);
+    wingGrad.addColorStop(0, '#334155');
+    wingGrad.addColorStop(0.5, '#64748b');
+    wingGrad.addColorStop(1, '#1e293b');
+
+    ctx.fillStyle = wingGrad;
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(this.radius + 4, 0);
-    ctx.lineTo(-this.radius, -this.radius * 0.8);
-    ctx.lineTo(-this.radius * 0.55, 0);
-    ctx.lineTo(-this.radius, this.radius * 0.8);
+    ctx.moveTo(this.radius * 0.35, 0);
+    ctx.lineTo(-this.radius * 0.6, -this.radius * 1.15);
+    ctx.lineTo(-this.radius * 1.05, -this.radius * 0.95);
+    ctx.lineTo(-this.radius * 0.75, 0);
+    ctx.lineTo(-this.radius * 1.05, this.radius * 0.95);
+    ctx.lineTo(-this.radius * 0.6, this.radius * 1.15);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Central metallic fuselage
+    const hullGrad = ctx.createLinearGradient(-this.radius, 0, this.radius + 6, 0);
+    hullGrad.addColorStop(0, '#1e293b');
+    hullGrad.addColorStop(0.55, '#94a3b8');
+    hullGrad.addColorStop(1, '#e2e8f0');
+
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(this.radius + 7, 0);
+    ctx.lineTo(0, -6.5);
+    ctx.lineTo(-this.radius * 0.85, -4.5);
+    ctx.lineTo(-this.radius * 0.7, 0);
+    ctx.lineTo(-this.radius * 0.85, 4.5);
+    ctx.lineTo(0, 6.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glass cockpit canopy
+    ctx.shadowBlur = 0;
+    const canopyGrad = ctx.createLinearGradient(-2, -3.5, 9, 3.5);
+    canopyGrad.addColorStop(0, '#0284c7');
+    canopyGrad.addColorStop(0.5, '#38bdf8');
+    canopyGrad.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = canopyGrad;
+    ctx.beginPath();
+    ctx.ellipse(3.5, 0, 6.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wingtip navigation lights
+    ctx.fillStyle = `rgba(125, 211, 252, ${0.5 + idlePulse * 0.5})`;
+    ctx.beginPath();
+    ctx.arc(-this.radius * 0.85, -this.radius * 0.95, 1.8, 0, Math.PI * 2);
+    ctx.arc(-this.radius * 0.85, this.radius * 0.95, 1.8, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
