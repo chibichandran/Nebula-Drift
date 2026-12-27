@@ -506,12 +506,25 @@ export class Game {
 
   updateHUD() {
     if (!this.player) return;
+    const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
+    const driftMag = Math.hypot(drift.fx, drift.fy);
+    const inHazard = this.hazards.some(
+      (h) => Math.hypot(this.player.x - h.x, this.player.y - h.y) < h.radius + this.player.radius * 0.5
+    );
+
+    let navStatus = 'CLEAR';
+    if (inHazard) navStatus = 'HAZARD';
+    else if (this.player.boosting) navStatus = 'BOOST';
+    else if (driftMag > 25) navStatus = 'DRIFTING';
+
     this.ui.updateHUD({
       score: this.score,
       wave: this.wave,
+      timer: Math.max(0, Math.ceil(60 - this.waveTime)),
       highScore: Math.max(this.score, this.highScore),
       hull: Math.round(this.player.hull),
       boost: Math.round(this.player.boost),
+      navStatus,
     });
   }
 

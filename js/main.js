@@ -10,7 +10,10 @@ const gameOverScreen = document.getElementById('gameOverScreen');
 
 const scoreValue = document.getElementById('scoreValue');
 const waveValue = document.getElementById('waveValue');
+const timerValue = document.getElementById('timerValue');
 const highScoreValue = document.getElementById('highScoreValue');
+const navDot = document.getElementById('navDot');
+const navStatusEl = document.getElementById('navStatus');
 const hullBar = document.getElementById('hullBar');
 const hullPercent = document.getElementById('hullPercent');
 const boostBar = document.getElementById('boostBar');
@@ -30,14 +33,24 @@ const input = new InputHandler(canvas);
 const sound = new SoundEngine();
 
 const ui = {
-  updateHUD({ score, wave, highScore, hull, boost }) {
+  updateHUD({ score, wave, timer, highScore, hull, boost, navStatus }) {
     scoreValue.textContent = score.toLocaleString();
     waveValue.textContent = wave;
+    const mins = String(Math.floor(timer / 60)).padStart(2, '0');
+    const secs = String(timer % 60).padStart(2, '0');
+    timerValue.textContent = `${mins}:${secs}`;
+    timerValue.classList.toggle('timer-warn', timer <= 10);
     highScoreValue.textContent = highScore.toLocaleString();
     hullBar.style.width = `${hull}%`;
     hullPercent.textContent = `${hull}%`;
     boostBar.style.width = `${boost}%`;
     boostPercent.textContent = `${boost}%`;
+
+    navStatusEl.textContent = navStatus;
+    navDot.className = 'nav-dot';
+    if (navStatus === 'DRIFTING') navDot.classList.add('drift');
+    else if (navStatus === 'HAZARD') navDot.classList.add('hazard');
+    else if (navStatus === 'BOOST') navDot.classList.add('boost');
   },
   onGameOver(score, wave, highScore) {
     hud.classList.add('hidden');
