@@ -1,0 +1,40 @@
+export const CONFIG = {
+  PLAYER: {
+    RADIUS: 16,
+    THRUST: 460,
+    BOOST_MULTIPLIER: 1.85,
+    TURN_SPEED: 4.5,
+    DRAG: 0.985,
+    MAX_SPEED: 520,
+    FIRE_COOLDOWN: 0.14,
+    MAX_HULL: 100,
+    MAX_BOOST: 100,
+    BOOST_DRAIN: 38,
+    BOOST_REGEN: 18,
+    INVULN_TIME: 1.2,
+  },
+  PROJECTILE: {
+    SPEED: 820,
+    RADIUS: 3.5,
+    LIFE: 1.1,
+  },
+  ASTEROID: {
+    MIN_RADIUS: 18,
+    MAX_RADIUS: 48,
+    BASE_SPEED: 90,
+  },
+  ENEMY: {
+    RADIUS: 15,
+    SPEED: 155,
+    FIRE_COOLDOWN: 1.8,
+  },
+  COLORS: {
+    CYAN: '#38bdf8',
+    VIOLET: '#a855f7',
+    DANGER: '#f43f5e',
+    SUCCESS: '#10b981',
+    GOLD: '#facc15',
+    WHITE: '#f8fafc',
+  },
+  STORAGE_KEY: 'nebula_drift_high_score',
+};

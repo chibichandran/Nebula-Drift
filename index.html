@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nebula Drift — 2D Space Combat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group hud-left">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="scoreValue" class="hud-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">WAVE</span>
+          <span id="waveValue" class="hud-value accent-cyan">1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">BEST</span>
+          <span id="highScoreValue" class="hud-value accent-violet">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="bar-container">
+          <div class="bar-header">
+            <span class="hud-label">HULL</span>
+            <span id="hullPercent" class="hud-value-sm">100%</span>
+          </div>
+          <div class="progress-track">
+            <div id="hullBar" class="progress-fill hull-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="bar-container">
+          <div class="bar-header">
+            <span class="hud-label">BOOST</span>
+            <span id="boostPercent" class="hud-value-sm">100%</span>
+          </div>
+          <div class="progress-track">
+            <div id="boostBar" class="progress-fill boost-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <button id="muteBtn" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="pauseBtn" class="icon-btn" title="Pause Game (P)" aria-label="Pause Game">
+          ⏸
+        </button>
+      </div>
+    </header>
+
+    <!-- Start Screen Overlay -->
+    <section id="startScreen" class="overlay">
+      <div class="panel">
+        <div class="badge">DEEP SPACE TACTICAL</div>
+        <h1 class="game-title">NEBULA DRIFT</h1>
+        <p class="subtitle">Navigate the astral void, shatter rogue asteroids, and survive hostile interceptor waves.</p>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd><span>Thrust &amp; Steer</span></div>
+          <div class="control-item"><kbd>SPACE</kbd> / <kbd>Click</kbd><span>Fire Plasma</span></div>
+          <div class="control-item"><kbd>SHIFT</kbd><span>Afterburner Boost</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
+        </div>
+
+        <button id="startBtn" class="btn-primary">LAUNCH MISSION</button>
+      </div>
+    </section>
+
+    <!-- Pause Screen Overlay -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="panel panel-sm">
+        <h2 class="overlay-title">SYSTEM PAUSED</h2>
+        <p class="subtitle">Thrusters on standby.</p>
+        <div class="btn-stack">
+          <button id="resumeBtn" class="btn-primary">RESUME</button>
+          <button id="restartFromPauseBtn" class="btn-secondary">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen Overlay -->
+    <section id="gameOverScreen" class="overlay hidden">
+      <div class="panel panel-sm">
+        <div class="badge badge-danger">HULL BREACHED</div>
+        <h2 class="overlay-title">MISSION FAILED</h2>
+        <div class="final-stats">
+          <div class="final-stat">
+            <span class="hud-label">FINAL SCORE</span>
+            <span id="finalScore" class="final-value">0</span>
+          </div>
+          <div class="final-stat">
+            <span class="hud-label">WAVE REACHED</span>
+            <span id="finalWave" class="final-value accent-cyan">1</span>
+          </div>
+        </div>
+        <button id="restartBtn" class="btn-primary">PLAY AGAIN</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

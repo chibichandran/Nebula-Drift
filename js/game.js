@@ -1,0 +1,296 @@
+import { CONFIG } from './config.js';
+import { Starfield, Player, Projectile, Asteroid, Enemy, Particle, PowerUp } from './entities.js';
+
+export class Game {
+  constructor(canvas, input, sound, ui) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.input = input;
+    this.sound = sound;
+    this.ui = ui;
+
+    this.state = 'MENU'; // MENU | PLAYING | PAUSED | GAMEOVER
+    this.score = 0;
+    this.wave = 1;
+    this.highScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY)) || 0;
+
+    this.starfield = new Starfield(window.innerWidth, window.innerHeight);
+    this.player = null;
+    this.projectiles = [];
+    this.asteroids = [];
+    this.enemies = [];
+    this.particles = [];
+    this.powerUps = [];
+    this.shakeTimer = 0;
+    this.lastTime = 0;
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.canvas.width = this.width;
+    this.canvas.height = this.height;
+    this.starfield.resize(this.width, this.height);
+  }
+
+  start() {
+    this.sound.init();
+    this.score = 0;
+    this.wave = 1;
+    this.player = new Player(this.width / 2, this.height / 2);
+    this.projectiles = [];
+    this.asteroids = [];
+    this.enemies = [];
+    this.particles = [];
+    this.powerUps = [];
+    this.spawnWave();
+    this.state = 'PLAYING';
+    this.updateHUD();
+  }
+
+  togglePause() {
+    if (this.state === 'PLAYING') {
+      this.state = 'PAUSED';
+      return true;
+    }
+    if (this.state === 'PAUSED') {
+      this.state = 'PLAYING';
+      this.lastTime = performance.now();
+      return false;
+    }
+    return null;
+  }
+
+  spawnWave() {
+    const asteroidCount = 4 + this.wave * 2;
+    for (let i = 0; i < asteroidCount; i++) {
+      const pos = this.randomEdgePosition();
+      const angle = Math.random() * Math.PI * 2;
+      const speed = CONFIG.ASTEROID.BASE_SPEED + Math.random() * 50 + this.wave * 8;
+      const radius = CONFIG.ASTEROID.MIN_RADIUS + Math.random() * (CONFIG.ASTEROID.MAX_RADIUS - CONFIG.ASTEROID.MIN_RADIUS);
+      this.asteroids.push(new Asteroid(pos.x, pos.y, radius, Math.cos(angle) * speed, Math.sin(angle) * speed));
+    }
+
+    const enemyCount = Math.floor(this.wave / 2) + (this.wave > 1 ? 1 : 0);
+    for (let i = 0; i < enemyCount; i++) {
+      const pos = this.randomEdgePosition();
+      this.enemies.push(new Enemy(pos.x, pos.y));
+    }
+  }
+
+  randomEdgePosition() {
+    const side = Math.floor(Math.random() * 4);
+    if (side === 0) return { x: Math.random() * this.width, y: -30 };
+    if (side === 1) return { x: this.width + 30, y: Math.random() * this.height };
+    if (side === 2) return { x: Math.random() * this.width, y: this.height + 30 };
+    return { x: -30, y: Math.random() * this.height };
+  }
+
+  spawnExplosion(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 40 + Math.random() * 200;
+      this.particles.push(new Particle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, color, 0.45 + Math.random() * 0.3, 2.5));
+    }
+  }
+
+  loop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+    this.lastTime = timestamp;
+
+    if (this.state === 'PLAYING') {
+      this.update(dt);
+    } else {
+      this.starfield.update(dt, 20, 10);
+    }
+
+    this.draw();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  update(dt) {
+    if (this.shakeTimer > 0) this.shakeTimer -= dt;
+
+    this.player.update(dt, this.input, this.width, this.height);
+    this.starfield.update(dt, this.player.vx, this.player.vy);
+
+    if (this.input.fire && this.player.canFire()) {
+      const noseX = this.player.x + Math.cos(this.player.angle) * (this.player.radius + 6);
+      const noseY = this.player.y + Math.sin(this.player.angle) * (this.player.radius + 6);
+      this.projectiles.push(new Projectile(noseX, noseY, this.player.angle, false));
+      this.sound.playLaser(false);
+    }
+
+    for (const p of this.projectiles) p.update(dt);
+    this.projectiles = this.projectiles.filter((p) => p.life > 0);
+
+    for (const a of this.asteroids) a.update(dt, this.width, this.height);
+
+    for (const e of this.enemies) {
+      e.update(dt, this.player);
+      if (e.canFire()) {
+        this.projectiles.push(new Projectile(e.x, e.y, e.angle, true));
+        this.sound.playLaser(true);
+      }
+    }
+
+    for (const pt of this.particles) pt.update(dt);
+    this.particles = this.particles.filter((pt) => pt.life > 0);
+
+    for (const pu of this.powerUps) pu.update(dt);
+    this.powerUps = this.powerUps.filter((pu) => pu.life > 0);
+
+    this.handleCollisions();
+
+    if (this.asteroids.length === 0 && this.enemies.length === 0) {
+      this.wave += 1;
+      this.spawnWave();
+    }
+
+    this.updateHUD();
+  }
+
+  handleCollisions() {
+    // Player projectiles vs Asteroids & Enemies
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      if (p.isEnemy) {
+        if (this.player.invulnTimer <= 0 && Math.hypot(p.x - this.player.x, p.y - this.player.y) < p.radius + this.player.radius) {
+          this.projectiles.splice(i, 1);
+          this.damagePlayer(18);
+        }
+        continue;
+      }
+
+      let hit = false;
+      for (let j = this.asteroids.length - 1; j >= 0; j--) {
+        const a = this.asteroids[j];
+        if (Math.hypot(p.x - a.x, p.y - a.y) < p.radius + a.radius) {
+          a.hp -= 1;
+          hit = true;
+          this.spawnExplosion(p.x, p.y, CONFIG.COLORS.CYAN, 5);
+          if (a.hp <= 0) {
+            this.score += Math.round(a.radius * 2);
+            this.sound.playExplosion(a.radius / 30);
+            this.spawnExplosion(a.x, a.y, '#94a3b8', 16);
+            if (Math.random() < 0.14) {
+              this.powerUps.push(new PowerUp(a.x, a.y, Math.random() < 0.6 ? 'hull' : 'rapid'));
+            }
+            this.asteroids.splice(j, 1);
+          }
+          break;
+        }
+      }
+
+      if (!hit) {
+        for (let k = this.enemies.length - 1; k >= 0; k--) {
+          const e = this.enemies[k];
+          if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
+            e.hp -= 1;
+            hit = true;
+            this.spawnExplosion(p.x, p.y, CONFIG.COLORS.DANGER, 6);
+            if (e.hp <= 0) {
+              this.score += 150;
+              this.sound.playExplosion(1);
+              this.spawnExplosion(e.x, e.y, CONFIG.COLORS.DANGER, 20);
+              this.enemies.splice(k, 1);
+            }
+            break;
+          }
+        }
+      }
+
+      if (hit) this.projectiles.splice(i, 1);
+    }
+
+    // Player vs Asteroids & Enemies
+    if (this.player.invulnTimer <= 0) {
+      for (const a of this.asteroids) {
+        if (Math.hypot(this.player.x - a.x, this.player.y - a.y) < this.player.radius + a.radius * 0.85) {
+          this.damagePlayer(25);
+          break;
+        }
+      }
+      for (const e of this.enemies) {
+        if (Math.hypot(this.player.x - e.x, this.player.y - e.y) < this.player.radius + e.radius) {
+          this.damagePlayer(30);
+          break;
+        }
+      }
+    }
+
+    // Player vs PowerUps
+    for (let i = this.powerUps.length - 1; i >= 0; i--) {
+      const pu = this.powerUps[i];
+      if (Math.hypot(this.player.x - pu.x, this.player.y - pu.y) < this.player.radius + pu.radius) {
+        this.sound.playPowerUp();
+        if (pu.type === 'hull') {
+          this.player.hull = Math.min(CONFIG.PLAYER.MAX_HULL, this.player.hull + 25);
+        } else {
+          this.player.rapidTimer = 6;
+        }
+        this.powerUps.splice(i, 1);
+      }
+    }
+  }
+
+  damagePlayer(amount) {
+    this.player.hull = Math.max(0, this.player.hull - amount);
+    this.player.invulnTimer = CONFIG.PLAYER.INVULN_TIME;
+    this.shakeTimer = 0.25;
+    this.sound.playExplosion(1.2);
+    this.spawnExplosion(this.player.x, this.player.y, CONFIG.COLORS.DANGER, 18);
+
+    if (this.player.hull <= 0) {
+      this.endGame();
+    }
+  }
+
+  endGame() {
+    this.state = 'GAMEOVER';
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      localStorage.setItem(CONFIG.STORAGE_KEY, String(this.highScore));
+    }
+    this.ui.onGameOver(this.score, this.wave, this.highScore);
+  }
+
+  updateHUD() {
+    if (!this.player) return;
+    this.ui.updateHUD({
+      score: this.score,
+      wave: this.wave,
+      highScore: Math.max(this.score, this.highScore),
+      hull: Math.round(this.player.hull),
+      boost: Math.round(this.player.boost),
+    });
+  }
+
+  draw() {
+    this.ctx.clearRect(0, 0, this.width, this.height);
+    this.starfield.draw(this.ctx);
+
+    if (this.state === 'MENU') return;
+
+    this.ctx.save();
+    if (this.shakeTimer > 0) {
+      const mag = this.shakeTimer * 24;
+      this.ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    for (const pu of this.powerUps) pu.draw(this.ctx);
+    for (const p of this.projectiles) p.draw(this.ctx);
+    for (const a of this.asteroids) a.draw(this.ctx);
+    for (const e of this.enemies) e.draw(this.ctx);
+    for (const pt of this.particles) pt.draw(this.ctx);
+
+    if (this.player && this.state !== 'GAMEOVER') {
+      this.player.draw(this.ctx);
+    }
+
+    this.ctx.restore();
+  }
+}
