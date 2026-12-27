@@ -362,6 +362,48 @@ export class HazardZone {
   }
 }
 
+export class Waypoint {
+  constructor(x, y, index = 1) {
+    this.x = x;
+    this.y = y;
+    this.index = index;
+    this.radius = 30;
+    this.pulse = index * 1.2;
+  }
+
+  update(dt) {
+    this.pulse += dt * 3.5;
+  }
+
+  draw(ctx) {
+    const scale = 1 + Math.sin(this.pulse) * 0.1;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.scale(scale, scale);
+
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = CONFIG.COLORS.CYAN;
+    ctx.strokeStyle = CONFIG.COLORS.CYAN;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = CONFIG.COLORS.GOLD;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius * 0.6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = CONFIG.COLORS.WHITE;
+    ctx.font = 'bold 13px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(this.index), 0, 1);
+    ctx.restore();
+  }
+}
+
 export class Player {
   constructor(x, y) {
     this.x = x;

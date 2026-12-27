@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { CosmicEnvironment } from './environment.js';
-import { Player, Projectile, Asteroid, Enemy, Particle, PowerUp, Barrier, HazardZone } from './entities.js';
+import { Player, Projectile, Asteroid, Enemy, Particle, PowerUp, Barrier, HazardZone, Waypoint } from './entities.js';
 
 export class Game {
   constructor(canvas, input, sound, ui) {
@@ -24,6 +24,7 @@ export class Game {
     this.powerUps = [];
     this.barriers = [];
     this.hazards = [];
+    this.waypoints = [];
     this.shakeTimer = 0;
     this.lastTime = 0;
 
@@ -51,6 +52,7 @@ export class Game {
     this.powerUps = [];
     this.barriers = [];
     this.hazards = [];
+    this.waypoints = [];
     this.spawnWave();
     this.state = 'PLAYING';
     this.updateHUD();
@@ -70,6 +72,26 @@ export class Game {
   }
 
   spawnWave() {
+    this.waypoints = [];
+
+    if (this.wave === 1) {
+      // Level 1: Beginner-friendly Nebula Training Area
+      this.waypoints = [
+        new Waypoint(this.width * 0.25, this.height * 0.3, 1),
+        new Waypoint(this.width * 0.75, this.height * 0.32, 2),
+        new Waypoint(this.width * 0.5, this.height * 0.75, 3),
+      ];
+      // Limited, slow asteroids
+      for (let i = 0; i < 2; i++) {
+        const pos = this.randomSafePosition(240);
+        const angle = Math.random() * Math.PI * 2;
+        this.asteroids.push(new Asteroid(pos.x, pos.y, 26, Math.cos(angle) * 45, Math.sin(angle) * 45));
+      }
+      this.barriers = [];
+      this.hazards = [];
+      return;
+    }
+
     const asteroidCount = 4 + this.wave * 2;
     for (let i = 0; i < asteroidCount; i++) {
       const pos = this.randomEdgePosition();
@@ -143,10 +165,11 @@ export class Game {
 
     this.player.update(dt, this.input, this.width, this.height);
 
-    // Apply invisible nebula current drift forces
+    // Apply invisible nebula current drift forces (gentler in Wave 1 training)
     const drift = this.starfield.getDriftForce(this.player.x, this.player.y);
-    this.player.vx += drift.fx * dt;
-    this.player.vy += drift.fy * dt;
+    const driftScale = this.wave === 1 ? 0.55 : 1;
+    this.player.vx += drift.fx * driftScale * dt;
+    this.player.vy += drift.fy * driftScale * dt;
 
     this.starfield.update(dt, this.player.vx, this.player.vy);
 
@@ -199,11 +222,28 @@ export class Game {
 
     for (const b of this.barriers) b.update(dt, this.width, this.height);
     for (const h of this.hazards) h.update(dt, this.width, this.height);
+    for (const w of this.waypoints) w.update(dt);
+
+    // Waypoint collection in Wave 1 training
+    for (let i = this.waypoints.length - 1; i >= 0; i--) {
+      const w = this.waypoints[i];
+      if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < this.player.radius + w.radius) {
+        this.sound.playPowerUp();
+        this.score += 100;
+        this.spawnExplosion(w.x, w.y, CONFIG.COLORS.CYAN, 16);
+        this.waypoints.splice(i, 1);
+      }
+    }
 
     this.handleCollisions(dt);
 
-    if (this.asteroids.length === 0 && this.enemies.length === 0) {
+    const waveCleared = this.wave === 1
+      ? this.waypoints.length === 0
+      : (this.asteroids.length === 0 && this.enemies.length === 0);
+
+    if (waveCleared) {
       this.wave += 1;
+      this.asteroids = [];
       this.spawnWave();
     }
 
@@ -397,6 +437,7 @@ export class Game {
 
     for (const h of this.hazards) h.draw(this.ctx);
     for (const b of this.barriers) b.draw(this.ctx);
+    for (const w of this.waypoints) w.draw(this.ctx);
     for (const pu of this.powerUps) pu.draw(this.ctx);
     for (const p of this.projectiles) p.draw(this.ctx);
     for (const a of this.asteroids) a.draw(this.ctx);
@@ -429,5 +470,27 @@ export class Game {
     }
 
     this.ctx.restore();
+
+    if (this.wave === 1 && this.state === 'PLAYING') {
+      this.ctx.save();
+      this.ctx.fillStyle = 'rgba(10, 16, 32, 0.75)';
+      this.ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      this.ctx.lineWidth = 1;
+      const msg = 'TRAINING SECTOR: Fly through the numbered waypoints (1–3) • Feel the gentle nebula drift';
+      this.ctx.font = '600 14px Rajdhani, sans-serif';
+      const tw = this.ctx.measureText(msg).width + 36;
+      const bx = (this.width - tw) / 2;
+      const by = this.height - 54;
+      this.ctx.beginPath();
+      this.ctx.roundRect(bx, by, tw, 34, 8);
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      this.ctx.fillStyle = '#e0f2fe';
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText(msg, this.width / 2, by + 17);
+      this.ctx.restore();
+    }
   }
 }
