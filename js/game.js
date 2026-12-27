@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
-import { Starfield, Player, Projectile, Asteroid, Enemy, Particle, PowerUp } from './entities.js';
+import { CosmicEnvironment } from './environment.js';
+import { Player, Projectile, Asteroid, Enemy, Particle, PowerUp } from './entities.js';
 
 export class Game {
   constructor(canvas, input, sound, ui) {
@@ -14,7 +15,7 @@ export class Game {
     this.wave = 1;
     this.highScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY)) || 0;
 
-    this.starfield = new Starfield(window.innerWidth, window.innerHeight);
+    this.starfield = new CosmicEnvironment(window.innerWidth, window.innerHeight);
     this.player = null;
     this.projectiles = [];
     this.asteroids = [];
