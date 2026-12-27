@@ -28,6 +28,7 @@ export class Game {
     this.hazards = [];
     this.waypoints = [];
     this.shakeTimer = 0;
+    this.shakeEnabled = true;
     this.bannerText = '';
     this.bannerTimer = 0;
     this.lastTime = 0;
@@ -520,7 +521,7 @@ export class Game {
     this.player.hull = Math.max(0, this.player.hull - amount);
     this.player.invulnTimer = CONFIG.PLAYER.INVULN_TIME;
     this.player.hitFlashTimer = 0.25;
-    this.shakeTimer = 0.25;
+    if (this.shakeEnabled) this.shakeTimer = 0.25;
     this.sound.playExplosion(1.2);
     this.spawnExplosion(this.player.x, this.player.y, CONFIG.COLORS.DANGER, 18);
 

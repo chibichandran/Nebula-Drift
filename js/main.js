@@ -37,6 +37,7 @@ const settingsScreen = document.getElementById('settingsScreen');
 const settingAudioToggle = document.getElementById('settingAudioToggle');
 const musicVolumeSlider = document.getElementById('musicVolumeSlider');
 const sfxVolumeSlider = document.getElementById('sfxVolumeSlider');
+const settingShakeToggle = document.getElementById('settingShakeToggle');
 const resumeBtn = document.getElementById('resumeBtn');
 const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
 const menuFromPauseBtn = document.getElementById('menuFromPauseBtn');
@@ -152,6 +153,9 @@ musicVolumeSlider.addEventListener('input', (e) => {
 });
 sfxVolumeSlider.addEventListener('input', (e) => {
   sound.setSfxVolume(Number(e.target.value));
+});
+settingShakeToggle.addEventListener('change', (e) => {
+  game.shakeEnabled = e.target.checked;
 });
 document.querySelectorAll('button').forEach((btn) => {
   btn.addEventListener('click', () => sound.playClick());
