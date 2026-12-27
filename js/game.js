@@ -14,6 +14,8 @@ export class Game {
     this.score = 0;
     this.wave = 1;
     this.highScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY)) || 0;
+    this.waveTime = 0;
+    this.waveCollisions = 0;
 
     this.starfield = new CosmicEnvironment(window.innerWidth, window.innerHeight);
     this.player = null;
@@ -46,6 +48,8 @@ export class Game {
     this.sound.init();
     this.score = 0;
     this.wave = 1;
+    this.waveTime = 0;
+    this.waveCollisions = 0;
     this.player = new Player(this.width / 2, this.height / 2);
     this.projectiles = [];
     this.asteroids = [];
@@ -75,6 +79,8 @@ export class Game {
 
   spawnWave() {
     this.waypoints = [];
+    this.waveTime = 0;
+    this.waveCollisions = 0;
 
     if (this.wave === 1) {
       // Level 1: Beginner-friendly Nebula Training Area
@@ -233,6 +239,7 @@ export class Game {
   update(dt) {
     if (this.shakeTimer > 0) this.shakeTimer -= dt;
     if (this.bannerTimer > 0) this.bannerTimer -= dt;
+    this.waveTime += dt;
 
     this.player.update(dt, this.input, this.width, this.height);
 
@@ -313,9 +320,22 @@ export class Game {
       : (this.asteroids.length === 0 && this.enemies.length === 0);
 
     if (waveCleared) {
+      const speedBonus = Math.max(0, Math.round((60 - this.waveTime) * 15));
+      const cleanBonus = this.waveCollisions === 0 ? 300 : 0;
+      const totalBonus = speedBonus + cleanBonus;
+      this.score += totalBonus;
+
+      if (this.score > this.highScore) {
+        this.highScore = this.score;
+        localStorage.setItem(CONFIG.STORAGE_KEY, String(this.highScore));
+      }
+
       this.wave += 1;
       this.asteroids = [];
       this.spawnWave();
+      if (totalBonus > 0) {
+        this.bannerText = `${this.bannerText}  (+${totalBonus} BONUS)`;
+      }
     }
 
     this.updateHUD();
@@ -462,6 +482,7 @@ export class Game {
   }
 
   damagePlayer(amount) {
+    this.waveCollisions += 1;
     this.player.hull = Math.max(0, this.player.hull - amount);
     this.player.invulnTimer = CONFIG.PLAYER.INVULN_TIME;
     this.player.hitFlashTimer = 0.25;
