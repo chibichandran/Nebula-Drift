@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { CosmicEnvironment } from './environment.js';
-import { Player, Projectile, Asteroid, Enemy, Particle, PowerUp } from './entities.js';
+import { Player, Projectile, Asteroid, Enemy, Particle, PowerUp, Barrier, HazardZone } from './entities.js';
 
 export class Game {
   constructor(canvas, input, sound, ui) {
@@ -22,6 +22,8 @@ export class Game {
     this.enemies = [];
     this.particles = [];
     this.powerUps = [];
+    this.barriers = [];
+    this.hazards = [];
     this.shakeTimer = 0;
     this.lastTime = 0;
 
@@ -47,6 +49,8 @@ export class Game {
     this.enemies = [];
     this.particles = [];
     this.powerUps = [];
+    this.barriers = [];
+    this.hazards = [];
     this.spawnWave();
     this.state = 'PLAYING';
     this.updateHUD();
@@ -80,6 +84,24 @@ export class Game {
       const pos = this.randomEdgePosition();
       this.enemies.push(new Enemy(pos.x, pos.y));
     }
+
+    // Spawn energy barriers & dangerous hazard regions away from center
+    this.barriers = Array.from({ length: Math.min(4, 1 + Math.floor(this.wave / 2)) }, () => {
+      const pos = this.randomEdgePosition();
+      return new Barrier(
+        this.width * 0.2 + Math.random() * this.width * 0.6,
+        this.height * 0.2 + Math.random() * this.height * 0.6,
+        110 + Math.random() * 60
+      );
+    });
+
+    this.hazards = Array.from({ length: Math.min(3, Math.ceil(this.wave / 2)) }, () => (
+      new HazardZone(
+        this.width * 0.18 + Math.random() * this.width * 0.64,
+        this.height * 0.18 + Math.random() * this.height * 0.64,
+        75 + Math.random() * 35
+      )
+    ));
   }
 
   randomEdgePosition() {
@@ -171,7 +193,10 @@ export class Game {
     for (const pu of this.powerUps) pu.update(dt);
     this.powerUps = this.powerUps.filter((pu) => pu.life > 0);
 
-    this.handleCollisions();
+    for (const b of this.barriers) b.update(dt);
+    for (const h of this.hazards) h.update(dt);
+
+    this.handleCollisions(dt);
 
     if (this.asteroids.length === 0 && this.enemies.length === 0) {
       this.wave += 1;
@@ -181,7 +206,7 @@ export class Game {
     this.updateHUD();
   }
 
-  handleCollisions() {
+  handleCollisions(dt) {
     // Player projectiles vs Asteroids & Enemies
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -234,17 +259,73 @@ export class Game {
       if (hit) this.projectiles.splice(i, 1);
     }
 
-    // Player vs Asteroids & Enemies
+    // Player vs Asteroids, Enemies & Barriers (with knockback response)
     if (this.player.invulnTimer <= 0) {
       for (const a of this.asteroids) {
-        if (Math.hypot(this.player.x - a.x, this.player.y - a.y) < this.player.radius + a.radius * 0.85) {
+        const dx = this.player.x - a.x;
+        const dy = this.player.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = this.player.radius + a.radius * 0.85;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          this.player.x = a.x + nx * minDist;
+          this.player.y = a.y + ny * minDist;
+          this.player.vx = nx * 240;
+          this.player.vy = ny * 240;
           this.damagePlayer(25);
           break;
         }
       }
       for (const e of this.enemies) {
-        if (Math.hypot(this.player.x - e.x, this.player.y - e.y) < this.player.radius + e.radius) {
+        const dx = this.player.x - e.x;
+        const dy = this.player.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = this.player.radius + e.radius;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          this.player.vx = nx * 220;
+          this.player.vy = ny * 220;
           this.damagePlayer(30);
+          break;
+        }
+      }
+      for (const b of this.barriers) {
+        const { x1, y1, x2, y2 } = b.getEndpoints();
+        const segX = x2 - x1;
+        const segY = y2 - y1;
+        const segLenSq = segX * segX + segY * segY;
+        const t = Math.max(0, Math.min(1, ((this.player.x - x1) * segX + (this.player.y - y1) * segY) / segLenSq));
+        const closestX = x1 + t * segX;
+        const closestY = y1 + t * segY;
+        const dx = this.player.x - closestX;
+        const dy = this.player.y - closestY;
+        const dist = Math.hypot(dx, dy);
+        const minDist = this.player.radius + b.thickness;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          this.player.x = closestX + nx * minDist;
+          this.player.y = closestY + ny * minDist;
+          this.player.vx = nx * 260;
+          this.player.vy = ny * 260;
+          this.damagePlayer(22);
+          break;
+        }
+      }
+    }
+
+    // Player vs Dangerous Hazard Regions (continuous damage)
+    for (const h of this.hazards) {
+      if (Math.hypot(this.player.x - h.x, this.player.y - h.y) < h.radius + this.player.radius * 0.5) {
+        this.player.hull = Math.max(0, this.player.hull - 18 * dt);
+        this.player.hitFlashTimer = 0.1;
+        if (Math.random() < 0.25) {
+          this.spawnExplosion(this.player.x, this.player.y, CONFIG.COLORS.DANGER, 2);
+        }
+        if (this.player.hull <= 0) {
+          this.endGame();
           break;
         }
       }
@@ -268,6 +349,7 @@ export class Game {
   damagePlayer(amount) {
     this.player.hull = Math.max(0, this.player.hull - amount);
     this.player.invulnTimer = CONFIG.PLAYER.INVULN_TIME;
+    this.player.hitFlashTimer = 0.25;
     this.shakeTimer = 0.25;
     this.sound.playExplosion(1.2);
     this.spawnExplosion(this.player.x, this.player.y, CONFIG.COLORS.DANGER, 18);
@@ -309,6 +391,8 @@ export class Game {
       this.ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
+    for (const h of this.hazards) h.draw(this.ctx);
+    for (const b of this.barriers) b.draw(this.ctx);
     for (const pu of this.powerUps) pu.draw(this.ctx);
     for (const p of this.projectiles) p.draw(this.ctx);
     for (const a of this.asteroids) a.draw(this.ctx);

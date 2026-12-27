@@ -261,6 +261,88 @@ export class PowerUp {
   }
 }
 
+export class Barrier {
+  constructor(x, y, length = 130, angle = Math.random() * Math.PI * 2) {
+    this.x = x;
+    this.y = y;
+    this.length = length;
+    this.angle = angle;
+    this.rotSpeed = (Math.random() - 0.5) * 0.45;
+    this.thickness = 7;
+  }
+
+  getEndpoints() {
+    const dx = Math.cos(this.angle) * (this.length / 2);
+    const dy = Math.sin(this.angle) * (this.length / 2);
+    return {
+      x1: this.x - dx,
+      y1: this.y - dy,
+      x2: this.x + dx,
+      y2: this.y + dy,
+    };
+  }
+
+  update(dt) {
+    this.angle += this.rotSpeed * dt;
+  }
+
+  draw(ctx) {
+    const { x1, y1, x2, y2 } = this.getEndpoints();
+    ctx.save();
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = '#f43f5e';
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = this.thickness * 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fecdd3';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+export class HazardZone {
+  constructor(x, y, radius = 85) {
+    this.x = x;
+    this.y = y;
+    this.radius = radius;
+    this.pulse = Math.random() * Math.PI * 2;
+  }
+
+  update(dt) {
+    this.pulse += dt * 3;
+  }
+
+  draw(ctx) {
+    const alpha = 0.16 + Math.sin(this.pulse) * 0.06;
+    ctx.save();
+    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+    grad.addColorStop(0, `rgba(244, 63, 94, ${alpha * 1.5})`);
+    grad.addColorStop(0.7, `rgba(244, 63, 94, ${alpha})`);
+    grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(244, 63, 94, ${0.35 + Math.sin(this.pulse) * 0.15})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 export class Player {
   constructor(x, y) {
     this.x = x;
@@ -280,6 +362,7 @@ export class Player {
     this.angularVel = 0;
     this.bank = 0;
     this.speedRatio = 0;
+    this.hitFlashTimer = 0;
   }
 
   update(dt, input, width, height) {
@@ -332,6 +415,7 @@ export class Player {
     if (this.fireTimer > 0) this.fireTimer -= dt;
     if (this.rapidTimer > 0) this.rapidTimer -= dt;
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    if (this.hitFlashTimer > 0) this.hitFlashTimer -= dt;
     this.idleTime += dt;
   }
 
@@ -391,7 +475,7 @@ export class Player {
 
     // Outer contrast rim glow for clarity against nebula
     ctx.shadowBlur = 14;
-    ctx.shadowColor = CONFIG.COLORS.CYAN;
+    ctx.shadowColor = this.hitFlashTimer > 0 ? CONFIG.COLORS.DANGER : CONFIG.COLORS.CYAN;
 
     // Swept metallic wings
     const wingGrad = ctx.createLinearGradient(-this.radius, -this.radius, this.radius, this.radius);
